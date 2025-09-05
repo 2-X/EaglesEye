@@ -1,5 +1,5 @@
 [config]
-schemaVersion = "0.0.1"
+schemaVersion = "3.0.0"
 
 [general]
 repository = "https://thunderstore.io"
@@ -7,8 +7,8 @@ repository = "https://thunderstore.io"
 [package]
 namespace = "Bub"
 name = "EaglesEye"
-description = "TODO: Fill in short mod description."
-websiteUrl = "" # TODO: Add a link to your mod repository here (optional)
+description = "Adds a zoom feature with scroll support and optional binocular overlay. Spot things like an eagle."
+websiteUrl = "https://github.com/misterbubb/EaglesEye"
 containsNsfwContent = false
 
 [package.dependencies]
