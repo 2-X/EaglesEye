@@ -13,7 +13,7 @@ namespace MrBub.EaglesEye
     {
         public const string GUID = "mrbub.eagleseye";
         public const string ModName = "EaglesEye";
-        public const string Version = "2.5.0";
+        public const string Version = "3.0.0";
 
         private readonly Harmony _harmony = new Harmony(GUID);
 
@@ -22,13 +22,13 @@ namespace MrBub.EaglesEye
             Logger.LogInfo("EaglesEye: Initializing...");
             EaglesEyeFovPatch.Initialize(Config, Logger);
             _harmony.PatchAll();
-            Logger.LogInfo("EaglesEye: Loaded successfully with climbing FOV fix.");
+            Logger.LogInfo("EaglesEye: Loaded successfully.");
         }
 
         private void OnDestroy()
         {
             _harmony.UnpatchSelf();
-            Logger.LogInfo("EaglesEye: Unloaded cleanly.");
+            Logger.LogInfo("EaglesEye: Unloaded.");
         }
     }
 
