@@ -67,7 +67,7 @@ namespace MrBub.EaglesEye
 
             if (Character.localCharacter != null && Character.localCharacter.data.isClimbing)
             {
-                ClimbFovSetting climbSetting = GameHandler.Instance.SettingsHandler.GetSetting<ClimbFovSetting>();
+                ExtraFovSetting climbSetting = GameHandler.Instance.SettingsHandler.GetSetting<ExtraFovSetting>();
                 if (climbSetting != null)
                 {
                     num += ((FloatSetting)climbSetting).Value;
