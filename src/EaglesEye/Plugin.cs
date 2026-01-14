@@ -1,5 +1,4 @@
-﻿// src/EaglesEye/Plugin.cs
-using BepInEx;
+﻿using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -35,21 +34,16 @@ namespace MrBub.EaglesEye
     [HarmonyPatch(typeof(MainCameraMovement), "GetFov")]
     public class EaglesEyeFovPatch
     {
-        // internal state (same behavior as your original)
         private static float currentFov;
         private static float targetZoomFov;
         private static bool isZooming;
 
-        // config / logger (made nullable so modern C# compiles cleanly)
         private static ConfigEntry<float>? minZoomFov;
         private static ConfigEntry<float>? scrollSpeed;
         private static ConfigEntry<KeyCode>? holdKey;
         private static ConfigEntry<bool>? showOverlay;
         private static ManualLogSource? Logger;
 
-        /// <summary>
-        /// Call from plugin Awake to initialize config + logger
-        /// </summary>
         public static void Initialize(ConfigFile config, ManualLogSource logger)
         {
             Logger = logger;
@@ -59,13 +53,8 @@ namespace MrBub.EaglesEye
             showOverlay = config.Bind("Zoom", "ShowBinocularOverlay", true, "Show binocular overlay while zooming.");
         }
 
-        /// <summary>
-        /// Harmony prefix for MainCameraMovement.GetFov — returns false to replace original.
-        /// Logic preserved from your original snippet.
-        /// </summary>
         private static bool Prefix(ref float __result)
         {
-            // Get the game's FovSetting (same as original)
             FovSetting setting = GameHandler.Instance.SettingsHandler.GetSetting<FovSetting>();
             if (setting == null)
             {
@@ -76,13 +65,15 @@ namespace MrBub.EaglesEye
 
             float num = ((FloatSetting)setting).Value;
 
-            // climbing adjustment (preserved)
             if (Character.localCharacter != null && Character.localCharacter.data.isClimbing)
             {
-                num += 40f;
+                ClimbFovSetting climbSetting = GameHandler.Instance.SettingsHandler.GetSetting<ClimbFovSetting>();
+                if (climbSetting != null)
+                {
+                    num += ((FloatSetting)climbSetting).Value;
+                }
             }
 
-            // Zoom behavior (preserved)
             if (Input.GetKey(holdKey!.Value))
             {
                 if (!isZooming)
@@ -112,7 +103,7 @@ namespace MrBub.EaglesEye
             }
 
             __result = currentFov;
-            return false; // skip original GetFov
+            return false;
         }
     }
 }
