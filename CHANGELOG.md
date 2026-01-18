@@ -1,3 +1,12 @@
+# Eagles Eye - 3.0.1
+
+* improved FOV handling to match game's native behavior
+* fixed potential null reference during scene transitions
+* fixed FOV initialization to prevent camera snap on first frame
+* now properly handles ExtraFovSetting for climbing
+* smoother zoom transitions using game's lerp speed
+* fixed cross-platform build compatibility
+
 # Eagles Eye - 2.7.0
 
 * page update for newest patch

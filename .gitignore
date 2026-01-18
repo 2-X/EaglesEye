@@ -226,3 +226,6 @@ artifacts/**/*.zip
 *.txt
 artifacts/**
 Config.Build.user.props
+
+# Game assemblies (reference only, not for version control)
+Assembly-CSharp/

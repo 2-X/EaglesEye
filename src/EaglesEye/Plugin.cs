@@ -13,7 +13,7 @@ namespace MrBub.EaglesEye
     {
         public const string GUID = "mrbub.eagleseye";
         public const string ModName = "EaglesEye";
-        public const string Version = "3.0.0";
+        public const string Version = "3.0.1";
 
         private readonly Harmony _harmony = new Harmony(GUID);
 
@@ -35,17 +35,18 @@ namespace MrBub.EaglesEye
     [HarmonyPatch(typeof(MainCameraMovement), "GetFov")]
     public class EaglesEyeFovPatch
     {
-        // internal state (same behavior as your original)
+        // internal state
         private static float currentFov;
         private static float targetZoomFov;
         private static bool isZooming;
+        private static bool initialized;
 
-        // config / logger (made nullable so modern C# compiles cleanly)
-        private static ConfigEntry<float>? minZoomFov;
-        private static ConfigEntry<float>? scrollSpeed;
-        private static ConfigEntry<KeyCode>? holdKey;
-        private static ConfigEntry<bool>? showOverlay;
-        private static ManualLogSource? Logger;
+        // config / logger
+        private static ConfigEntry<float> minZoomFov = null!;
+        private static ConfigEntry<float> scrollSpeed = null!;
+        private static ConfigEntry<KeyCode> holdKey = null!;
+        private static ConfigEntry<bool> showOverlay = null!;
+        private static ManualLogSource Logger = null!;
 
         /// <summary>
         /// Call from plugin Awake to initialize config + logger
@@ -61,11 +62,23 @@ namespace MrBub.EaglesEye
 
         /// <summary>
         /// Harmony prefix for MainCameraMovement.GetFov — returns false to replace original.
-        /// Logic preserved from your original snippet.
+        /// Matches game's behavior: uses Lerp with Time.deltaTime * 5f for smooth transitions.
         /// </summary>
-        private static bool Prefix(ref float __result)
+        private static bool Prefix(ref float __result, MainCameraMovement __instance)
         {
-            // Get the game's FovSetting (same as original)
+            // Safety check for settings
+            if (minZoomFov == null || scrollSpeed == null || holdKey == null || showOverlay == null)
+            {
+                Logger?.LogWarning("EaglesEye: Config not initialized, using default FOV behavior.");
+                return true; // Use original method
+            }
+
+            // Get the game's FovSetting (matching game's implementation)
+            if (GameHandler.Instance == null)
+            {
+                return true; // Use original method if game isn't ready
+            }
+
             FovSetting setting = GameHandler.Instance.SettingsHandler.GetSetting<FovSetting>();
             if (setting == null)
             {
@@ -74,28 +87,54 @@ namespace MrBub.EaglesEye
                 return false;
             }
 
-            float num = ((FloatSetting)setting).Value;
-
-            // climbing adjustment (preserved)
-            if (Character.localCharacter != null && Character.localCharacter.data.isClimbing)
+            float baseFov = ((FloatSetting)setting).Value;
+            
+            // Match game's FOV validation
+            if (baseFov < 60f)
             {
-                num += 40f;
+                baseFov = 70f;
             }
 
-            // Zoom behavior (preserved)
-            if (Input.GetKey(holdKey!.Value))
+            // Early return if no character (matching game's behavior)
+            if (Character.localCharacter == null)
+            {
+                __result = baseFov;
+                return false;
+            }
+
+            // Get extra FOV setting for climbing (matching game's implementation)
+            ExtraFovSetting extraFovSetting = GameHandler.Instance.SettingsHandler.GetSetting<ExtraFovSetting>();
+            float extraFov = (Character.localCharacter.data.isClimbing && extraFovSetting != null) 
+                ? extraFovSetting.Value 
+                : 0f;
+            
+            float targetFov = baseFov + extraFov;
+
+            // Initialize currentFov on first run (matching game's Start method behavior)
+            if (!initialized)
+            {
+                currentFov = targetFov;
+                initialized = true;
+            }
+
+            // Zoom behavior
+            if (Input.GetKey(holdKey.Value))
             {
                 if (!isZooming)
                 {
-                    targetZoomFov = num / 3f;
+                    targetZoomFov = targetFov / 3f;
                     isZooming = true;
                 }
 
-                targetZoomFov -= Input.mouseScrollDelta.y * scrollSpeed!.Value;
-                targetZoomFov = Mathf.Clamp(targetZoomFov, minZoomFov!.Value, num);
-                currentFov += (targetZoomFov - currentFov) / 6f;
+                // Scroll wheel adjustment
+                targetZoomFov -= Input.mouseScrollDelta.y * scrollSpeed.Value;
+                targetZoomFov = Mathf.Clamp(targetZoomFov, minZoomFov.Value, targetFov);
+                
+                // Smooth zoom using game's lerp speed (Time.deltaTime * 5f)
+                currentFov = Mathf.Lerp(currentFov, targetZoomFov, Time.deltaTime * 5f);
 
-                if (showOverlay!.Value && GUIManager.instance != null)
+                // Show binocular overlay
+                if (showOverlay.Value && GUIManager.instance != null)
                 {
                     GUIManager.instance.EnableBinocularOverlay();
                 }
@@ -104,11 +143,11 @@ namespace MrBub.EaglesEye
             {
                 if (isZooming)
                 {
-                    targetZoomFov = num;
                     isZooming = false;
                 }
 
-                currentFov += (num - currentFov) / 6f;
+                // Smooth return to normal FOV using game's lerp speed
+                currentFov = Mathf.Lerp(currentFov, targetFov, Time.deltaTime * 5f);
             }
 
             __result = currentFov;

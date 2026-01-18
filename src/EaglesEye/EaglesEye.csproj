@@ -8,17 +8,11 @@
     <!-- This is the display name of your mod. Example: BepInEx Template -->
     <AssemblyTitle>EaglesEye</AssemblyTitle>
     <!-- This is the version number of your mod. -->
-    <Version>0.1.0</Version>
+    <Version>3.0.1</Version>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Reference Include="0Harmony">
-      <HintPath>..\..\..\..\..\..\..\..\Program Files (x86)\Steam\steamapps\common\PEAK\BepInEx\core\0Harmony.dll</HintPath>
-    </Reference>
-    <Reference Include="BepInEx">
-      <HintPath>..\..\..\..\..\..\..\..\Program Files (x86)\Steam\steamapps\common\PEAK\BepInEx\core\BepInEx.dll</HintPath>
-    </Reference>
-  </ItemGroup>
+  <!-- Game references are now handled by Directory.Build.targets -->
+  <!-- BepInEx references come from NuGet packages -->
 
   <!--
   How to include thunderstore mods as dependencies via nuget
